@@ -33,7 +33,7 @@ Phase 1 (퍼시스턴트): Agent(name:"worldbuilder") + Agent(name:"character-de
                         character-designer에 전달 → 캐릭터 직업군이 세계관과 충돌하면
                         SendMessage로 worldbuilder에 조정 요청 (컨텍스트 유지 덕에
                         "아까 그 계급 구조에서 상인 계층만 수정" 같은 지시가 통한다)
-Phase 2 (서브):       prose-stylist 단발 호출 — _workspace/의 3개 산출물을 읽고 집필
+Phase 2 (서브):       prose-stylist 단발 호출 — _workspace/novel-orchestrator/의 3개 산출물을 읽고 집필
 Phase 3 (서브 병렬):  science-consultant + continuity-manager 독립 리뷰
 Phase 4 (퍼시스턴트): SendMessage({to:"prose-stylist"}는 불가(단발이었음) →
                       Phase 2를 name 붙여 스폰했다면 여기서 리뷰 반영 지시 가능.
@@ -85,8 +85,8 @@ await pipeline(args.batches,   // 정찰로 복잡도 추정 후 배치 확정
 **패턴:** 생성-검증 | **모드 근거:** 에이전트 2개, 결과 전달이 핵심, 루프 최대 2회 고정 — 가장 가벼운 모드로 충분
 
 ```
-Phase 1: Agent(name:"artist") → 패널 생성 → _workspace/panels/
-Phase 2: Agent(webtoon-reviewer 단발) → PASS/FIX/REDO 판정 → _workspace/review_report.md
+Phase 1: Agent(name:"artist") → 패널 생성 → _workspace/webtoon-orchestrator/panels/
+Phase 2: Agent(webtoon-reviewer 단발) → PASS/FIX/REDO 판정 → _workspace/webtoon-orchestrator/review_report.md
 Phase 3: REDO 패널만 SendMessage({to:"artist"})로 재생성 지시 (최대 2회 루프,
          artist가 컨텍스트를 유지하므로 "3번 패널만 구도 수정" 지시가 정확히 통한다)
 재시도 정책: 2회 루프 후 강제 PASS, 전체의 50% 이상 REDO면 사용자에게 프롬프트 수정 제안
@@ -99,4 +99,4 @@ Phase 3: REDO 패널만 SendMessage({to:"artist"})로 재생성 지시 (최대 2
 - **에이전트 정의**: `프로젝트/.claude/agents/{name}.md` — 필수 섹션: 핵심 역할, 작업 원칙, 입력/출력 프로토콜, 재호출 지침, 에러 핸들링, 협업 (+퍼시스턴트면 통신 프로토콜, 워크플로우면 구조화 출력)
 - **스킬**: `프로젝트/.claude/skills/{name}/SKILL.md` (+ references/, scripts/)
 - **오케스트레이터**: 실행 모드 명시 필수. 템플릿: `orchestrator-template.md`
-- **중간 산출물**: `_workspace/{phase}_{agent}_{artifact}.{ext}`, 보존 원칙
+- **중간 산출물**: `_workspace/{스킬명}/{phase}_{agent}_{artifact}.{ext}`, 보존 원칙. 스킬별로 디렉토리를 격리하고 `_workspace/` 루트에 직접 쓰지 않는다

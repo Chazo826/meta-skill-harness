@@ -158,7 +158,7 @@ while (budget.total && budget.remaining() > 50_000) {
 
 ```javascript
 const r = await agent(
-  `_workspace/02_draft.md를 검증하고 발견을 반환하라`,
+  `_workspace/{스킬명}/02_draft.md를 검증하고 발견을 반환하라`,   // 실제 스킬명으로 치환
   { agentType: 'qa-inspector',      // .claude/agents/qa-inspector.md
     schema: FINDINGS,               // 커스텀 에이전트에도 스키마 강제 가능
     effort: 'high' })               // 검증 단계는 추론 강도를 올릴 가치가 있다

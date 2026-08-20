@@ -59,8 +59,10 @@
 
 각 테스트 프롬프트에 대해 두 개의 서브에이전트를 **동시에**(단일 메시지에서 병렬) 스폰한다:
 
-- **With-skill**: 스킬을 읽고 작업 수행 → `_workspace/iteration-N/eval-{id}/with_skill/outputs/`
-- **Baseline**: 같은 프롬프트를 스킬 없이 수행 → `_workspace/iteration-N/eval-{id}/without_skill/outputs/`
+- **With-skill**: 스킬을 읽고 작업 수행 → `_workspace/meta-skill-harness/iteration-N/eval-{id}/with_skill/outputs/`
+- **Baseline**: 같은 프롬프트를 스킬 없이 수행 → `_workspace/meta-skill-harness/iteration-N/eval-{id}/without_skill/outputs/`
+
+테스트는 하네스 구축 과정의 산출물이므로 이 메타 스킬 자신의 작업 공간(`_workspace/meta-skill-harness/`) 하위에 쓴다 — 검증 대상 스킬의 디렉토리를 오염시키지 않는다.
 
 ### 3-2. Baseline 선택
 
@@ -203,4 +205,4 @@ assertion이 코드로 검증 가능하면 스크립트로 작성한다. 눈으�
 **규칙:**
 - eval 디렉토리는 숫자가 아닌 **서술적 이름** 사용 (예: `eval-multi-page-table-extraction`)
 - 각 iteration은 독립 디렉토리에 보존 (이전 iteration 덮어쓰기 금지)
-- `_workspace/`는 삭제하지 않음 — 사후 검증 및 감사 추적용
+- `_workspace/meta-skill-harness/`는 삭제하지 않음 — 사후 검증 및 감사 추적용. 다른 스킬의 `_workspace/` 하위 디렉토리도 정리 대상이 아니다

@@ -7,7 +7,9 @@
 - **템플릿 C: 서브에이전트 위임** — 단발 병렬, 결과만 수집
 - **하이브리드** — Phase마다 모드를 섞는 구성
 
-공통 원칙: 모든 템플릿은 Phase 0(컨텍스트 확인)을 포함하고, `_workspace/` 컨벤션과 에러 핸들링, 테스트 시나리오를 갖춘다.
+공통 원칙: 모든 템플릿은 Phase 0(컨텍스트 확인)을 포함하고, `_workspace/{스킬명}/` 컨벤션과 에러 핸들링, 테스트 시나리오를 갖춘다.
+
+**작업 공간 규칙:** 중간 산출물은 `_workspace/{스킬명}/` 하위에만 쓴다 — 아래 템플릿에서는 스킬명이 `{domain}-orchestrator`이므로 `_workspace/{domain}-orchestrator/`가 된다. 실제 스킬을 생성할 때는 `{domain}`을 확정된 이름으로 치환해 **플레이스홀더가 남지 않은 경로**를 박아 넣는다. `_workspace/` 루트에 직접 쓰지 않으며, 다른 스킬의 디렉토리는 읽기만 한다.
 
 ---
 
@@ -38,14 +40,14 @@ Workflow 옵트인에 해당한다. 기본 규모는 {N}개 에이전트로 절�
 
 ### Phase 0: 컨텍스트 확인 (후속 작업 지원)
 
-1. `_workspace/` 존재 여부 확인:
+1. `_workspace/{domain}-orchestrator/` 존재 여부 확인:
    - 미존재 → 초기 실행
    - 존재 + 부분 수정 요청 → 부분 재실행
-   - 존재 + 새 입력 → 기존 `_workspace/`를 `_workspace_{ts}/`로 이동 후 새 실행
-2. 부분 재실행이고 직전 실행의 runId가 `_workspace/run_meta.json`에 있으면:
+   - 존재 + 새 입력 → 기존 `_workspace/{domain}-orchestrator/`를 `_workspace/{domain}-orchestrator_{ts}/`로 이동 후 새 실행 (다른 스킬 디렉토리는 건드리지 않음)
+2. 부분 재실행이고 직전 실행의 runId가 `_workspace/{domain}-orchestrator/run_meta.json`에 있으면:
    - 스크립트의 해당 단계만 수정 후 `resumeFromRunId`로 재개 — 변경 없는 agent() 호출은
      캐시에서 즉시 반환되므로 저렴하다
-3. 새 실행이면 runId를 새로 받아 `_workspace/run_meta.json`에 기록
+3. 새 실행이면 runId를 새로 받아 `_workspace/{domain}-orchestrator/run_meta.json`에 기록
 
 ### Phase 1: 정찰 (인라인)
 
@@ -54,7 +56,7 @@ Workflow 옵트인에 해당한다. 기본 규모는 {N}개 에이전트로 절�
 
 ### Phase 2: 워크플로우 실행
 
-Workflow 도구를 다음 스크립트로 호출한다 (레시피 상세: harness 스킬의 workflow-recipes.md):
+Workflow 도구를 다음 스크립트로 호출한다 (레시피 상세: meta-skill-harness 스킬의 workflow-recipes.md):
 
 - meta: name '{domain}-run', phases [{수집}, {검증}, {종합}]
 - 수집: pipeline(args.items, item => agent(..., {schema: COLLECT}))
@@ -68,7 +70,7 @@ Workflow 도구를 다음 스크립트로 호출한다 (레시피 상세: harnes
 1. 워크플로우 반환값을 수신
 2. 드랍/누락된 항목이 있으면 보고서에 명시 (침묵 절단 금지)
 3. 최종 산출물 생성: `{output-path}/{filename}`
-4. `_workspace/`에 중간 산출물과 run_meta.json 보존
+4. `_workspace/{domain}-orchestrator/`에 중간 산출물과 run_meta.json 보존
 
 ## 에러 핸들링
 
@@ -119,12 +121,12 @@ description: "{도메인} 에이전트 팀을 조율하는 오케스트레이터
 ## 워크플로우
 
 ### Phase 0: 컨텍스트 확인
-(템플릿 A와 동일 — `_workspace/` 존재 여부로 초기/부분/새 실행 분기.
+(템플릿 A와 동일 — `_workspace/{domain}-orchestrator/` 존재 여부로 초기/부분/새 실행 분기.
 부분 재실행 시 이전 산출물 경로를 에이전트 프롬프트에 포함해 기존 결과를 읽고 반영하게 한다.)
 
 ### Phase 1: 준비
 1. 사용자 입력 분석 — {무엇을 파악하는지}
-2. `_workspace/` 생성, 입력을 `_workspace/00_input/`에 저장
+2. `_workspace/{domain}-orchestrator/` 생성, 입력을 `_workspace/{domain}-orchestrator/00_input/`에 저장
 
 ### Phase 2: 에이전트 스폰 + 작업 등록
 
@@ -139,7 +141,7 @@ description: "{도메인} 에이전트 팀을 조율하는 오케스트레이터
 ### Phase 3: 협업 조율
 
 - 팀원 완료/유휴 알림을 수신하며 진행. 전체 진행률은 TaskList로 확인
-- 피드백 루프: SendMessage({to: "{teammate-2}"}, "{teammate-1}의 _workspace/01_... 초안을
+- 피드백 루프: SendMessage({to: "{teammate-2}"}, "{teammate-1}의 _workspace/{domain}-orchestrator/01_... 초안을
   검토하고 수정 지시를 회신하라") → 회신을 {teammate-1}에게 전달 → 수정
   (에이전트가 컨텍스트를 유지하므로 "아까 그 초안의 2절만"이 통한다)
 - 팀원 간 직접 협의가 필요한 발견은 리더가 중계하되, 산출물은 항상 파일로 남긴다
@@ -147,8 +149,8 @@ description: "{도메인} 에이전트 팀을 조율하는 오케스트레이터
 **산출물 저장:**
 | 팀원 | 출력 경로 |
 |------|----------|
-| {teammate-1} | `_workspace/{phase}_{teammate-1}_{artifact}.md` |
-| {teammate-2} | `_workspace/{phase}_{teammate-2}_{artifact}.md` |
+| {teammate-1} | `_workspace/{domain}-orchestrator/{phase}_{teammate-1}_{artifact}.md` |
+| {teammate-2} | `_workspace/{domain}-orchestrator/{phase}_{teammate-2}_{artifact}.md` |
 
 ### Phase 4: 통합
 1. 태스크 전체 완료 확인 (TaskList)
@@ -156,7 +158,7 @@ description: "{도메인} 에이전트 팀을 조율하는 오케스트레이터
 3. 최종 산출물 생성: `{output-path}/{filename}`
 
 ### Phase 5: 마무리
-1. `_workspace/` 보존 (사후 검증·감사 추적용)
+1. `_workspace/{domain}-orchestrator/` 보존 (사후 검증·감사 추적용)
 2. 사용자에게 결과 요약 보고
    (팀 해체 절차는 없다 — 에이전트는 작업 완료 후 자연 종료, 필요 시 TaskStop)
 
@@ -198,18 +200,18 @@ description: "{도메인} 에이전트를 조율하는 오케스트레이터. {�
 ## 워크플로우
 
 ### Phase 0: 컨텍스트 확인
-(공통 — `_workspace/` 분기)
+(공통 — `_workspace/{domain}-orchestrator/` 분기)
 
 ### Phase 1: 준비
-입력 분석, `_workspace/` 생성
+입력 분석, `_workspace/{domain}-orchestrator/` 생성
 
 ### Phase 2: 병렬 실행
 단일 메시지에서 N개 Agent 도구를 동시 호출 (기본 백그라운드):
 
 | 에이전트 | subagent_type | 입력 | 출력 |
 |---------|--------------|------|------|
-| {agent-1} | {타입} | {소스} | `_workspace/{phase}_{agent}_{artifact}.md` |
-| {agent-2} | {타입} | {소스} | `_workspace/{phase}_{agent}_{artifact}.md` |
+| {agent-1} | {타입} | {소스} | `_workspace/{domain}-orchestrator/{phase}_{agent}_{artifact}.md` |
+| {agent-2} | {타입} | {소스} | `_workspace/{domain}-orchestrator/{phase}_{agent}_{artifact}.md` |
 
 완료 알림을 대기한다. 위임한 검색을 메인이 중복 수행하지 않는다.
 
@@ -217,7 +219,7 @@ description: "{도메인} 에이전트를 조율하는 오케스트레이터. {�
 1. 반환값 + 파일 산출물 수집 → 통합 로직 → 최종 산출물
 
 ### Phase 4: 마무리
-`_workspace/` 보존, 결과 요약 보고
+`_workspace/{domain}-orchestrator/` 보존, 결과 요약 보고
 
 ## 에러 핸들링
 - 에이전트 1개 실패: 1회 재시도. 재실패 시 누락 명시하고 진행
@@ -242,7 +244,7 @@ Phase마다 다른 실행 모드를 사용한다. 각 Phase 상단에 `**실행 
 ```
 
 **하이브리드 전환 규칙:**
-- 워크플로우 → 퍼시스턴트: 워크플로우의 구조화 반환값을 파일(`_workspace/`)로 저장한 뒤, 퍼시스턴트 에이전트 프롬프트에 경로로 전달
+- 워크플로우 → 퍼시스턴트: 워크플로우의 구조화 반환값을 파일(`_workspace/{domain}-orchestrator/`)로 저장한 뒤, 퍼시스턴트 에이전트 프롬프트에 경로로 전달
 - 퍼시스턴트 → 워크플로우: 팀 산출물 파일 경로 목록을 `args`로 스크립트에 주입
 - 모드 전환 지점마다 데이터 전달 경로를 명시 (dead link 금지)
 
@@ -254,7 +256,7 @@ Phase마다 다른 실행 모드를 사용한다. 각 Phase 상단에 `**실행 
 2. **워크플로우 모드는 스크립트 구조를 구체적으로** — phases, schema 요약, args 주입 목록
 3. **퍼시스턴트 모드는 name/SendMessage/Task 사용법을 구체적으로** — 스폰 목록, 통신 규칙, 의존성
 4. **서브 모드는 Agent 파라미터를 완전히 명시** — name 없이(단발) / subagent_type / prompt / 출력 경로
-5. **파일 경로는 명확하게** — `_workspace/` 기준 경로, `{phase}_{agent}_{artifact}.{ext}` 컨벤션
+5. **파일 경로는 명확하게** — `_workspace/{스킬명}/` 기준 경로(스킬명은 확정된 실제 이름으로 박아 넣는다), `{phase}_{agent}_{artifact}.{ext}` 컨벤션
 6. **Phase 간 의존성 명시** — 모드 전환 지점은 특히 강조
 7. **에러 핸들링은 현실적으로** — "모든 것이 성공한다"고 가정하지 않음
 8. **테스트 시나리오 필수** — 정상 1 + 에러 1 이상
